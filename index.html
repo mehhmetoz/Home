@@ -45,8 +45,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .tag{font-weight:900;font-size:12px;border-radius:999px;padding:3px 9px;color:var(--bg)}
 .sw{position:relative;margin-bottom:8px;border-radius:14px;overflow:hidden;background:var(--line)}
 .sw .item{margin:0;position:relative;transition:transform .2s;touch-action:pan-y}
-.sw.open .item{transform:translateX(-176px)}
-.acts{position:absolute;right:0;top:0;bottom:0;width:176px;display:flex}
+.sw.open .item{transform:translateX(-100px)}
+.acts{position:absolute;right:0;top:0;bottom:0;width:100px;display:flex}
 .acts button{flex:1;border:0;font:inherit;font-weight:900;font-size:13px;line-height:1.25;color:#fff}
 .acts .a1{background:var(--m);color:var(--bg)}
 .acts .a2{background:#dc2626}
@@ -67,7 +67,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <details class="set" id="settings"><summary>Ayarlar</summary>
 <label>Bu telefonu kullanan kişi<div class="who" id="who" role="group" aria-label="Kullanıcı seç"></div></label>
 <label>Ev kodu (iki telefonda aynı olmalı)<input id="house" autocomplete="off" autocapitalize="none" placeholder="en az 8 karakter"></label>
-<label>Yemek yapılmayan gün<select id="off"></select></label>
 <div class="st" id="status"></div>
 <h2>Geçmiş raporlar</h2>
 <div id="hist"></div>
@@ -87,18 +86,18 @@ if(FB_OK){try{db=initializeFirestore(initializeApp(FB),{localCache:persistentLoc
 
 var DAYS=["Pazartesi","Salı","Çarşamba","Perşembe","Cuma","Cumartesi","Pazar"];
 var CH=[
-{id:"yemek",n:"Yemek",e:"🍳",p:60,k:"daily"},
-{id:"bulasik",n:"Bulaşık",e:"🍽️",p:15,k:"daily"},
-{id:"masa",n:"Salon masa temizliği",e:"🧽",p:5,k:"daily"},
-{id:"camasir",n:"Çamaşır yıkama",e:"🧺",p:20,k:"weekly",c:3},
+{id:"yemek",n:"Yemek",e:"🍳",p:60,k:"weekly",c:7},
+{id:"bulasik",n:"Bulaşık",e:"🍽️",p:20,k:"weekly",c:7},
+{id:"masa",n:"Salon masa temizliği",e:"🧽",p:5,k:"weekly",c:3},
+{id:"camasir",n:"Çamaşır yıkama",e:"🧺",p:30,k:"weekly",c:3},
 {id:"uti",n:"Ütü",e:"👔",p:60,k:"weekly",c:1},
-{id:"pazar",n:"Pazar alışverişi",e:"🥬",p:60,k:"weekly",c:1},
-{id:"kahvalti",n:"Hafta sonu kahvaltı",e:"🥐",p:30,k:"weekly",c:2},
-{id:"market",n:"Market alışverişi",e:"🛒",p:20,k:"weekly",c:2},
-{id:"tuvalet",n:"Tuvalet + lavabo",e:"🚽",p:15,k:"weekly",c:1},
-{id:"tezgah",n:"Mutfak tezgah + ocak",e:"🧴",p:15,k:"weekly",c:1,par:0},
-{id:"yorgan",n:"Yorgan / çarşaf değişimi",e:"🛏️",p:30,k:"weekly",c:1,par:1},
-{id:"buzdolabi",n:"Buzdolabı temizliği",e:"🧊",p:30,k:"weekly",c:1,monthly:true}
+{id:"pazar",n:"Pazar alışverişi",e:"🥬",p:75,k:"weekly",c:1},
+{id:"kahvalti",n:"Hafta sonu kahvaltı",e:"🥐",p:60,k:"weekly",c:2},
+{id:"market",n:"Market alışverişi",e:"🛒",p:30,k:"weekly",c:2},
+{id:"tuvalet",n:"Tuvalet + lavabo",e:"🚽",p:45,k:"weekly",c:1},
+{id:"tezgah",n:"Mutfak tezgah + ocak",e:"🧴",p:30,k:"weekly",c:1,par:0},
+{id:"yorgan",n:"Yorgan / çarşaf değişimi",e:"🛏️",p:45,k:"weekly",c:1,par:1},
+{id:"buzdolabi",n:"Buzdolabı temizliği",e:"🧊",p:45,k:"weekly",c:1,monthly:true}
 ];
 var KEY="evisleri.v2";
 var S={me:"Mehmet",chosen:false,off:6,house:"",dw:"",dm:{}};
@@ -115,21 +114,22 @@ function save(){S.dw=WK;S.dm=DONE;S.cm=CANC;try{localStorage.setItem(KEY,JSON.st
 function gen(){
 var l=[];
 CH.forEach(function(c){
-if(c.k==="daily"){for(var d=0;d<7;d++)l.push({id:c.id+"-"+d,t:c.id,d:d,p:c.p})}
-else{
 if(c.par!==undefined&&weekNo%2!==c.par)return;
 if(c.monthly&&mon.getDate()>7)return;
-for(var i=0;i<c.c;i++)l.push({id:c.id+"-w"+i,t:c.id,d:null,i:i,n:c.c,p:c.p})}
+for(var i=0;i<c.c;i++)l.push({id:c.id+"-w"+i,t:c.id,d:null,i:i,n:c.c,p:c.p});
 });
 return l;
 }
-function overlay(l){l.forEach(function(i){var d=DONE[i.id];i.by=d?d.by:null;i.at=d?d.at:0;i.b=d?(d.b?(d.m?d.b:d.b*5):0):0})}
+function overlay(l){l.forEach(function(i){var d=DONE[i.id];i.by=d?d.by:null;i.at=d?d.at:0;i.b=0})}
 function build(){
-var l=gen().filter(function(i){return !CANC[i.id]});overlay(l);
-for(var d=0;d<7;d++){
-var has=l.filter(function(i){return i.t==="yemek"&&i.d===d})[0];
-if(d===S.off&&has&&!has.by)l.splice(l.indexOf(has),1);
-}
+var l=gen();
+/* eski günlük kayıtları (yemek-0 gibi) boş haftalık yerlere taşı */
+Object.keys(DONE).sort().forEach(function(k){
+var m=k.match(/^(yemek|bulasik|masa)-(\d)$/);if(!m)return;
+var x=l.filter(function(i){return i.t===m[1]&&!DONE[i.id]})[0];
+if(x)x.id=k;else{var c=ch(m[1]);l.push({id:k,t:c.id,d:null,i:+m[2],n:1,p:c.p})}
+});
+overlay(l);
 return l;
 }
 function ch(id){return CH.filter(function(c){return c.id===id})[0]}
@@ -145,9 +145,9 @@ ref=doc(db,"houses",S.house,"weeks",WK);
 unsub=onSnapshot(ref,function(s){
 var d=s.data()||{};
 DONE=d.done||{};CANC=d.cancel||{};
-if(typeof d.off==="number")S.off=d.off;
 online=true;ERR="";save();render();autoReport(d);
 },function(e){online=false;ERR=(e&&e.code)||"bilinmeyen";render()});
+loadPast();
 }catch(e){ref=null}
 }
 var reported=false;
@@ -167,11 +167,24 @@ p.catch(function(e){ERR=(e&&e.code)||"bilinmeyen";render()});
 
 var OPENID=null,noClick=0;
 function fmt(x){return (Math.round(x*10)/10+"").replace(".",",")}
-function setCancel(id){
-CANC[id]=true;save();render();
-if(!ref)return;
-var q=stats(),sc={Mehmet:q.s.Mehmet,Elif:q.s.Elif};
-setDoc(ref,{cancel:{[id]:true},score:sc,tot:q.tot,unit:"dk"},{merge:true}).catch(function(e){ERR=(e&&e.code)||"bilinmeyen";render()});
+var PAST=[];
+function loadPast(){
+var ps=[1,2,3,4].map(function(k){return getDoc(doc(db,"houses",S.house,"weeks",wkInfo(k).key)).then(function(sn){var d=sn.exists()?sn.data():{},f=d.unit==="dk"?1:5;return d.score?{Mehmet:d.score.Mehmet*f,Elif:d.score.Elif*f}:null}).catch(function(){return null})});
+Promise.all(ps).then(function(r){PAST=r;render()});
+}
+var GUN=["Pazartesi sendromu bulaşıkları etkilemiyor. Onlar hâlâ orada. 🍽️","Salı: Çamaşır sepeti sessizce büyüyor. Göz teması kurmayın. 🧺","Haftanın ortası! Tuvalet fırçası gönüllü arıyor. 🚽","Perşembe: “Yarın yaparım” cümlesinin en çok kurulduğu gün. 😏","Cuma neşesi güzel ama ocak kendi kendini silmiyor. 🧽","Cumartesi: Kahvaltı kimden? Çaydanlık cevap bekliyor. 🫖","Pazar: Karne günü. Son dakika golü hâlâ mümkün! ⚽"];
+function daily(m,e,dn){
+var n=Math.floor(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000);
+var bad=dn>=60&&Math.abs(m-e)/dn>0.2,L1=m>e?"Mehmet":"Elif",G=m>e?"Elif":"Mehmet",x=fmt(Math.abs(m-e));
+var list=[GUN[today]],p=PAST[0];
+if(n%3===0&&p){
+var w=p.Mehmet>p.Elif?"Mehmet":"Elif",z=w==="Mehmet"?"Elif":"Mehmet",df=fmt(Math.abs(p.Mehmet-p.Elif)),k=0;
+while(PAST[k]&&PAST[k][w]>PAST[k][z])k++;
+list=p.Mehmet===p.Elif?["Geçen hafta berabere bitti. Bu evde adalet var, bozmayın. ⚖️"]:
+["Geçen hafta "+w+" "+df+" dk öndeydi. "+z+", rövanş zamanı! 🥊",w+" geçen haftanın şampiyonu. Tacı isteyen bulaşıktan başlasın. 👑","Geçen hafta ikiniz toplam "+fmt(p.Mehmet+p.Elif)+" dk çalıştınız. Süpürge bile alkışladı. 👏"];
+if(k>1)list=[w+" "+k+" haftadır üst üste önde. "+z+", bu bir yardım çağrısıdır. 🚨"];
+}else if(n%3===2&&bad)list=[L1+" "+x+" dk önde. "+G+", kanepe seni bırakmıyor mu? 🛋️",G+", arada "+x+" dk var. Terlikleri giy, yarış başlıyor. 🩴"];
+return{t:list[Math.floor(n/3)%list.length],w:bad};
 }
 function bon(p){return Math.max(1,Math.round(p*0.25))}
 function stats(){var tot=0,s={Mehmet:0,Elif:0},dn=0;L.forEach(function(i){var p=i.p+(i.b||0);tot+=i.p;if(i.by){if(i.by==="both"){s.Mehmet+=p/2;s.Elif+=p/2}else s[i.by]+=p;dn+=p}});return{tot:tot,s:s,dn:dn}}
@@ -186,25 +199,17 @@ wl.innerHTML='<div class="welcome"><b class="t">Merhaba! Sen kimsin?</b><input i
 document.getElementById("bal").style.display=document.getElementById("list").style.display=S.chosen?"":"none";
 var hs=document.getElementById("house");if(document.activeElement!==hs)hs.value=S.house;
 document.getElementById("status").textContent=!FB_OK?"⚪ Senkron kapalı: Firebase ayarı yapılmamış, veriler yalnızca bu cihazda.":(S.house.length<8?"⚪ Ev kodu girilmedi, veriler yalnızca bu cihazda.":(ERR?"🔴 Hata: "+ERR:(online?"🟢 Senkron açık":"🟡 Bağlanıyor…")));
-var sel=document.getElementById("off");if(sel.value!==""+S.off)sel.value=S.off;
 var q=stats(),tot=q.tot,s=q.s,dn=q.dn;
 var m=s.Mehmet,e=s.Elif,t=tot/2,mw=dn?Math.round(m/dn*100):50;
-var msg="Hafta başladı, ilk işi kim alacak? 💪",cls="";
-if(dn>=60){
-if(Math.abs(m-e)/dn>0.2){var lead=m>e?"Mehmet":"Elif",lag=m>e?"Elif":"Mehmet";msg=lead+" önde ("+fmt(Math.abs(m-e))+" dk fark). "+lag+" biraz yetişmeli 😄";cls=" warn"}
-else msg="Denge harika, böyle devam 🎉";
-}
+var mg=daily(m,e,dn),msg=mg.t,cls=mg.w?" warn":"";
 document.getElementById("bal").innerHTML=
 '<div class="scores"><div style="color:var(--m)">Mehmet '+fmt(m)+' dk<small>hedef '+Math.round(t)+' dk</small></div><div style="color:var(--e);text-align:right">Elif '+fmt(e)+' dk<small>hedef '+Math.round(t)+' dk</small></div></div>'+
 '<div class="bar"><i style="width:'+mw+'%;background:var(--m)"></i><i style="width:'+(100-mw)+'%;background:var(--e)"></i><span class="mid"></span></div>'+
 '<div class="msg'+cls+'">'+msg+'</div>';
 var open=L.filter(function(i){return !i.by}),dn2=L.filter(function(i){return i.by});
 function sub(i){return i.d!==null?DAYS[i.d]:(i.n>1?"Bu hafta "+(i.i+1)+"/"+i.n:"Bu hafta")}
-function row(i,late){var c=ch(i.t),op=OPENID===i.id;return '<div class="sw'+(op?' open':'')+'"><div class="acts"><button class="a1" data-split="'+i.id+'">½<br>İkiye böl</button><button class="a2" data-cancel="'+i.id+'">İptal<br>et</button></div><button class="item'+(late?" late":"")+'" data-id="'+i.id+'"><span class="em">'+c.e+'</span><span class="tx"><b>'+c.n+'</b><span>'+(late?"Gecikmiş · +"+bon(i.p)+" dk bonus · ":"")+sub(i)+'</span></span><span class="pt">+'+(late?(i.p+bon(i.p))+" 🔥":i.p)+' dk</span></button></div>'}
-var td=open.filter(function(i){return i.d===today}),late=open.filter(function(i){return i.d!==null&&i.d<today}).sort(function(a,b){return a.d-b.d}),wk=open.filter(function(i){return i.d===null});
-var h="<h2>Bugün</h2>"+(td.length?td.map(function(i){return row(i)}).join(""):'<p class="empty">Bugünlük iş kalmadı 🎉</p>');
-if(late.length)h+="<h2>Geciken</h2>"+late.map(function(i){return row(i,true)}).join("");
-h+="<h2>Bu hafta içinde</h2>"+(wk.length?wk.map(function(i){return row(i)}).join(""):'<p class="empty">Haftalık işlerin hepsi bitti 🎉</p>');
+function row(i,late){var c=ch(i.t),op=OPENID===i.id;return '<div class="sw'+(op?' open':'')+'"><div class="acts"><button class="a1" data-split="'+i.id+'">½<br>İkiye böl</button></div><button class="item'+(late?" late":"")+'" data-id="'+i.id+'"><span class="em">'+c.e+'</span><span class="tx"><b>'+c.n+'</b><span>'+(late?"Gecikmiş · +"+bon(i.p)+" dk bonus · ":"")+sub(i)+'</span></span><span class="pt">+'+(late?(i.p+bon(i.p))+" 🔥":i.p)+' dk</span></button></div>'}
+var h="<h2>Bu hafta</h2>"+(open.length?open.map(function(i){return row(i)}).join(""):'<p class="empty">Bu haftanın bütün işleri bitti 🎉</p>');
 h+="<h2>Akış ("+dn2.length+")</h2>"+(dn2.length?dn2.slice().sort(function(a,b){return b.at-a.at}).map(function(i){
 var c=ch(i.t),dt=new Date(i.at),tm=pad(dt.getHours())+":"+pad(dt.getMinutes()),dd=DAYS[(dt.getDay()+6)%7];
 var mine=(i.by===S.me||i.by==="both"),tg=mine?"button":"div";return '<'+tg+' class="item done"'+(mine?' data-undo="'+i.id+'"':'')+'><span class="em">'+c.e+'</span><span class="tx"><b>'+c.n+'</b><span>'+sub(i)+' · '+dd+' '+tm+(mine?' · geri almak için dokun':'')+'</span></span><span class="tag" style="background:'+col(i.by)+'">'+(i.by==="both"?"Ortak · her biri +"+fmt((i.p+(i.b||0))/2):i.by+" +"+fmt(i.p+(i.b||0)))+' dk</span></'+tg+'>'}).join(""):'<p class="empty">Henüz tamamlanan iş yok.</p>');
@@ -220,7 +225,6 @@ S.me=b.dataset.pick;S.chosen=true;save();connect();render();return;
 if(b.dataset.p){S.me=b.dataset.p;S.chosen=true;save();render();return}
 var id=b.dataset.id,un=b.dataset.undo,sp=b.dataset.split,cn=b.dataset.cancel;
 if(sp){var it2=L.filter(function(i){return i.id===sp})[0];var b2=(it2&&it2.d!==null&&it2.d<today)?bon(it2.p):0;OPENID=null;setDone(sp,{by:"both",at:Date.now(),b:b2,m:1});return}
-if(cn){OPENID=null;if(confirm("Bu iş bu hafta için listeden silinsin mi?"))setCancel(cn);else render();return}
 if(id&&Date.now()<noClick)return;
 if(id&&OPENID===id){OPENID=null;render();return}
 if(id){var it=L.filter(function(i){return i.id===id})[0];var bb=(it&&it.d!==null&&it.d<today)?bon(it.p):0;setDone(id,{by:S.me,at:Date.now(),b:bb,m:1})}
@@ -238,10 +242,6 @@ render();
 }
 tel=null;
 },{passive:true});
-var sel=document.getElementById("off");
-sel.innerHTML=DAYS.map(function(d,i){return '<option value="'+i+'">'+d+'</option>'}).join("");
-sel.value=S.off;
-sel.addEventListener("change",function(){S.off=+sel.value;save();render();if(ref)setDoc(ref,{off:S.off},{merge:true}).catch(function(e){ERR=(e&&e.code)||"bilinmeyen";render()})});
 document.getElementById("house").addEventListener("change",function(){S.house=norm(this.value);this.value=S.house;save();connect();render()});
 
 var histBusy=false,HIST=[];
